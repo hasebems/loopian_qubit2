@@ -5,6 +5,9 @@
 
 #include <Arduino.h>
 #include <Wire.h>
+#include <Adafruit_TinyUSB.h>
+#include <MIDI.h>
+
 #include "RPi_Pico_TimerInterrupt.h"
 #include "configuration.h"
 #include "peripheral.h"
@@ -16,6 +19,15 @@
 //--------------------------------------------------------------
 //    Variables
 //--------------------------------------------------------------
+// USB MIDI object
+Adafruit_USBD_MIDI usbm;
+// Create a new instance of the Arduino MIDI Library,
+// and attach usb_midi as the transport.
+MIDI_CREATE_INSTANCE(Adafruit_USBD_MIDI, usbm, usbmidi);
+#ifdef USE_UART_MIDI
+MIDI_CREATE_INSTANCE(HardwareSerial, Serial1, uartmidi);
+#endif
+
 RPI_PICO_Timer ITimer1(1);                    // ハードウェアタイマー #1
 volatile uint32_t millisec = 0;                // ISR で変更するので volatile
 SK6812 sk(MAX_LIGHT, D0);
@@ -36,6 +48,14 @@ void set_led_for_note(size_t index, uint8_t intensity, bool touch);
 void set_white_led(int index, uint8_t intensity);
 void set_neo_pixel(int index, int16_t red, int16_t green, int16_t blue, int16_t white);
 void update_neo_pixel();
+// MIDI ハンドラのプロトタイプ宣言
+void handle_note_on(uint8_t channel, uint8_t note, uint8_t velocity);
+void handle_note_off(uint8_t channel, uint8_t note, uint8_t velocity);
+void handle_program_change(uint8_t channel, uint8_t program);
+void handle_note_on_UART(uint8_t channel, uint8_t note, uint8_t velocity);
+void handle_note_off_UART(uint8_t channel, uint8_t note, uint8_t velocity);
+void handle_control_change_UART(uint8_t channel, uint8_t control, uint8_t value);
+void handle_program_change_UART(uint8_t channel, uint8_t program);
 
 //--------------------------------------------------------------
 //    Basic Functions
@@ -52,6 +72,26 @@ void setup() {
   pinMode(LED_HEARTBEAT, OUTPUT);
   gpio_put(LED_HEARTBEAT, HIGH);
 
+  TinyUSB_Device_Init(0);
+  usbm.setStringDescriptor("Loopian::QUBIT2");
+  usbmidi.setHandleNoteOn(handle_note_on);
+  usbmidi.setHandleNoteOff(handle_note_off);
+  usbmidi.setHandleProgramChange(handle_program_change);
+  usbmidi.begin(MIDI_CHANNEL_OMNI);
+  usbmidi.turnThruOff();
+
+  // wait until device mounted
+  while( !TinyUSBDevice.mounted() ) delay(1);
+
+#ifdef USE_UART_MIDI
+  uartmidi.setHandleNoteOn(handle_note_on_UART);
+  uartmidi.setHandleNoteOff(handle_note_off_UART);
+  uartmidi.setHandleControlChange(handle_control_change_UART);
+  uartmidi.setHandleProgramChange(handle_program_change_UART);
+  uartmidi.begin(MIDI_CHANNEL_OMNI);
+  uartmidi.turnThruOff();
+#endif
+
   init_neo_pixel();
 }
 //--------------------------------------------------------------
@@ -62,15 +102,17 @@ void loop() {
   if (gt.timer_100msec_event()) {
     if (gt.timer_100msec()%2 == 0) {
       gpio_put(LED_HEARTBEAT, LOW);
+      send_note_on(1, 60, 100);
     }
     else {
       gpio_put(LED_HEARTBEAT, HIGH);
+      send_note_off(1, 60);
     }
   }
 }
 
 //--------------------------------------------------------------
-//    Basic Functions(Core 1)
+//    Basic Functions(Core 1) for I2C
 //--------------------------------------------------------------
 void setup1() {
   wireBegin();
@@ -267,4 +309,48 @@ void update_neo_pixel() {
     sk.setPixelColor(i, neo_pixel[i][0], neo_pixel[i][1], neo_pixel[i][2], neo_pixel[i][3]);
   }
   sk.show();
+}
+
+/*----------------------------------------------------------------------------*/
+//     MIDI Handlers
+/*----------------------------------------------------------------------------*/
+void handle_note_on(uint8_t channel, uint8_t note, uint8_t velocity) {}
+void handle_note_off(uint8_t channel, uint8_t note, uint8_t velocity) {}
+void handle_program_change(uint8_t channel, uint8_t program) {}
+void handle_note_on_UART(uint8_t channel, uint8_t note, uint8_t velocity) {}
+void handle_note_off_UART(uint8_t channel, uint8_t note, uint8_t velocity) {}
+void handle_control_change_UART(uint8_t channel, uint8_t control, uint8_t value) {}
+void handle_program_change_UART(uint8_t channel, uint8_t program) {}
+/*----------------------------------------------------------------------------*/
+void send_note_on(uint8_t channel, uint8_t note, uint8_t vel) {
+  usbmidi.sendNoteOn(note, vel, channel);
+}
+void send_note_off(uint8_t channel, uint8_t note) {
+  usbmidi.sendNoteOff(note, 64, channel);
+}
+void send_control_change(uint8_t channel, uint8_t controller, uint8_t value) {
+  usbmidi.sendControlChange(controller, value, channel);
+}
+void send_program_change(uint8_t channel, uint8_t pcn) {
+  usbmidi.sendProgramChange(pcn, channel);
+}
+void send_note_on_UART(uint8_t channel, uint8_t pitch, uint8_t velocity) {
+#ifdef USE_UART_MIDI
+  uartmidi.sendNoteOn(pitch, velocity, channel);
+#endif
+}
+void send_note_off_UART(uint8_t channel, uint8_t pitch, uint8_t velocity) {
+#ifdef USE_UART_MIDI
+  uartmidi.sendNoteOff(pitch, velocity, channel);
+#endif
+}
+void send_control_change_UART(uint8_t channel , uint8_t number , uint8_t value ) {
+#ifdef USE_UART_MIDI
+  uartmidi.sendControlChange(number, value, channel);
+#endif
+}
+void send_program_change_UART(uint8_t channel , uint8_t number) {
+#ifdef USE_UART_MIDI
+  uartmidi.sendProgramChange(number, channel);
+#endif
 }

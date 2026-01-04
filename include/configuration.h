@@ -14,7 +14,9 @@ constexpr size_t MAX_TOUCH_POINTS = 4; // Maximum number of touch points to trac
 constexpr int HOLD_TIME = 10;  // *10msec この間、一度でもonならonとする。離す時少し鈍感にする。最大16
 constexpr long UPDATE_TIME = 25; // White LED の背景放射の更新時間 *2[msec]
 
-
 // Select peripherals to use
 //#define USE_AT42QT1070
 #define USE_SSD1306
+
+// if using UART MIDI
+#define USE_UART_MIDI
