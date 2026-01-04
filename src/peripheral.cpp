@@ -1,3 +1,8 @@
+//  Created by Hasebe Masahiko on 2026/01/03.
+//  Copyright (c) 2026 Hasebe Masahiko
+//  Released under the MIT license
+//  https://opensource.org/licenses/mit-license.php
+
 #include  "Arduino.h"
 #include  <Wire.h>
 #include  "peripheral.h"
