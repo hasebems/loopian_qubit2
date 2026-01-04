@@ -1,6 +1,6 @@
 /* ========================================
  *
- *  TouchMIDI Common Platform for AVR
+ *  TouchMIDI Common Platform
  *  global_timer.h
  *    description: Global Timer Functions 
  *
