@@ -27,6 +27,7 @@ MIDI_CREATE_INSTANCE(Adafruit_USBD_MIDI, usbm, usbmidi);
 #ifdef USE_UART_MIDI
 MIDI_CREATE_INSTANCE(HardwareSerial, Serial1, uartmidi);
 #endif
+bool usb_midi_connected = false;
 
 RPI_PICO_Timer ITimer1(1);                    // ハードウェアタイマー #1
 volatile uint32_t millisec = 0;                // ISR で変更するので volatile
@@ -72,6 +73,7 @@ void setup() {
   pinMode(LED_HEARTBEAT, OUTPUT);
   gpio_put(LED_HEARTBEAT, HIGH);
 
+  // Initialize USB MIDI
   TinyUSB_Device_Init(0);
   usbm.setStringDescriptor("Loopian::QUBIT2");
   usbmidi.setHandleNoteOn(handle_note_on);
@@ -81,7 +83,12 @@ void setup() {
   usbmidi.turnThruOff();
 
   // wait until device mounted
-  while( !TinyUSBDevice.mounted() ) delay(1);
+  for (int i=0; i<1000; i++) {
+    if ( TinyUSBDevice.mounted() ) {
+      usb_midi_connected = true;
+      break;
+    }
+  }
 
 #ifdef USE_UART_MIDI
   uartmidi.setHandleNoteOn(handle_note_on_UART);
@@ -97,6 +104,14 @@ void setup() {
 //--------------------------------------------------------------
 void loop() {
   gt.update_timer();
+
+  if (usb_midi_connected) {
+    // MIDI メッセージの処理
+    usbmidi.read();
+  }
+#ifdef USE_UART_MIDI
+  uartmidi.read();
+#endif
 
   // Heartbeat LED
   if (gt.timer_100msec_event()) {
