@@ -39,6 +39,7 @@ void update_neo_pixel();
 #define SPEED 2000       // 2ms ごとに割り込み
 bool TimerHandler(struct repeating_timer* /*rt*/) {
   millisec = millisec + 2;
+  gt.inc_global_time();
   return true;
 }
 //--------------------------------------------------------------
@@ -50,12 +51,16 @@ void setup() {
 }
 //--------------------------------------------------------------
 void loop() {
+  gt.update_timer();
+
   // Heartbeat LED
-  if (millisec%200 < 100) {
-    gpio_put(LED_HEARTBEAT, LOW);
-  }
-  else {
-    gpio_put(LED_HEARTBEAT, HIGH);
+  if (gt.timer_100msec_event()) {
+    if (gt.timer_100msec()%2 == 0) {
+      gpio_put(LED_HEARTBEAT, LOW);
+    }
+    else {
+      gpio_put(LED_HEARTBEAT, HIGH);
+    }
   }
 }
 
