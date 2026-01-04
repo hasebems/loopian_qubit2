@@ -1,16 +1,6 @@
 #pragma once
 #include <Adafruit_SSD1306.h>
 
-// MIDI send functions with channel parameter
-void send_note_on_UART(uint8_t channel, uint8_t pitch, uint8_t velocity);
-void send_note_off_UART(uint8_t channel, uint8_t pitch, uint8_t velocity);
-void send_control_change_UART(uint8_t channel , uint8_t number , uint8_t value );
-void send_program_change_UART(uint8_t channel , uint8_t number);
-void send_note_on(uint8_t channel, uint8_t note, uint8_t vel);
-void send_note_off(uint8_t channel, uint8_t note);
-void send_control_change(uint8_t channel, uint8_t controller, uint8_t value);
-void send_program_change(uint8_t channel, uint8_t pcn);
-
 // I2C (RP2350: use Wire1 on Seeed XIAO RP2350)
 #define I2C_CLOCK_HZ 400000
 #define I2C_SDA_PIN 6
