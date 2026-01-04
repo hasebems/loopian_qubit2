@@ -15,6 +15,7 @@
 #include "global_timer.h"
 #include "qtouch.h"
 #include "constants.h"
+#include "midi_if.h"
 
 //--------------------------------------------------------------
 //    Variables
@@ -36,7 +37,7 @@ uint8_t external_note_status[MAX_MIDI_NOTE] = {0};
 GlobalTimer gt;
 QubitTouch qt([](uint8_t status, uint8_t note, uint8_t intensity) {
   // MIDI callback function
-  //sendMidiMessage(status, note, intensity);
+  send_midi_message(status, note, intensity);
 });
 
 // NeoPixel 関連関数のプロトタイプ宣言
@@ -368,4 +369,23 @@ void send_program_change_UART(uint8_t channel , uint8_t number) {
 #ifdef USE_UART_MIDI
   uartmidi.sendProgramChange(number, channel);
 #endif
+}
+void send_midi_message(uint8_t status, uint8_t note, uint8_t velocity) {
+  uint8_t channel = (status & 0x0F) + 1;
+  switch(status & 0xF0) {
+      case 0x90: // Note On
+          //send_note_on_UART(channel, note, velocity);
+          break;
+      case 0x80: // Note Off
+          //send_note_off_UART(channel, note, velocity);
+          break;
+      case 0xB0: // Control Change
+          //send_control_change_UART(channel, note, velocity);
+          break;
+      case 0xC0: // Program Change
+          //send_program_change_UART(channel, note);
+          break;
+      default:
+          break;
+  }
 }
